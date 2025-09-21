@@ -11,10 +11,10 @@ No forman parte del alcance inicial, pero se consideran buenas prácticas a impl
 - Normalizar `Identificacion` y `Nombre` en tabla `Clientes`.
 
 ## Backend
-- Añadir autenticación y autorización con JWT.
-- Crear endpoints para gestión de clientes y créditos.
+- Añadir autenticación y autorización con JWT. ✅
+- Crear endpoints para gestión de clientes y créditos. ✅
 - Manejo de logs centralizado y auditoría.
 
 ## Frontend
-- Mejorar validación de formularios.
-- Implementar paginación y filtros avanzados en la lista de operaciones.
+- Mejorar validación de formularios. ✅
+- Implementar paginación y filtros avanzados en la lista de operaciones. ✅

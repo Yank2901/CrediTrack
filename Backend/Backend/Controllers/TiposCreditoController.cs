@@ -83,5 +83,74 @@ namespace Backend.Controllers
 
             return tipoCredito;
         }
+
+        // POST: api/TiposCredito
+        [HttpPost]
+        public async Task<ActionResult<ApiResponse<TipoCredito>>> PostTipoCredito(TipoCredito tipo)
+        {
+            // Validar código único
+            if (await _context.TiposCredito.AnyAsync(t => t.Codigo == tipo.Codigo))
+            {
+                return BadRequest(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "El código ya existe"
+                });
+            }
+
+            _context.TiposCredito.Add(tipo);
+            await _context.SaveChangesAsync();
+
+            return Ok(new ApiResponse<TipoCredito>
+            {
+                Success = true,
+                Message = "Tipo de crédito creado correctamente",
+                Data = tipo
+            });
+        }
+
+        // PUT: api/TiposCredito/{codigo}
+        [HttpPut("{codigo}")]
+        public async Task<ActionResult<ApiResponse<TipoCredito>>> PutTipoCredito(string codigo, TipoCredito tipo)
+        {
+            if (codigo != tipo.Codigo)
+            {
+                // Validar que el nuevo código sea único
+                if (await _context.TiposCredito.AnyAsync(t => t.Codigo == tipo.Codigo))
+                {
+                    return BadRequest(new ApiResponse<string>
+                    {
+                        Success = false,
+                        Message = "El nuevo código ya existe"
+                    });
+                }
+            }
+
+            var tipoExistente = await _context.TiposCredito.FindAsync(codigo);
+            if (tipoExistente == null)
+                return NotFound(new ApiResponse<string> { Success = false, Message = "Tipo de crédito no encontrado" });
+
+            // Si se cambia el código, actualizar las operaciones relacionadas
+            if (codigo != tipo.Codigo)
+            {
+                var operaciones = _context.Operaciones.Where(o => o.TipoCredito == codigo);
+                await operaciones.ForEachAsync(o => o.TipoCredito = tipo.Codigo);
+            }
+
+            // Actualizar campos restantes
+            tipoExistente.Nombre = tipo.Nombre;
+            tipoExistente.Nombre = tipo.Nombre;
+            tipoExistente.Codigo = tipo.Codigo;
+
+            _context.Entry(tipoExistente).State = EntityState.Modified;
+            await _context.SaveChangesAsync();
+
+            return Ok(new ApiResponse<TipoCredito>
+            {
+                Success = true,
+                Message = "Tipo de crédito actualizado correctamente",
+                Data = tipoExistente
+            });
+        }
     }
 }

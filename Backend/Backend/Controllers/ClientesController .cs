@@ -49,6 +49,12 @@ namespace Backend.Controllers
                 ("Identificacion", "desc") => query.OrderByDescending(c => c.Identificacion),
                 ("Nombre", "asc") => query.OrderBy(c => c.Nombre),
                 ("Nombre", "desc") => query.OrderByDescending(c => c.Nombre),
+                ("Correo", "asc") => query.OrderBy(c => c.Correo),
+                ("Correo", "desc") => query.OrderByDescending(c => c.Correo),
+                ("Telefono", "asc") => query.OrderBy(c => c.Telefono),
+                ("Telefono", "desc") => query.OrderByDescending(c => c.Telefono),
+                ("FechaRegistro", "asc") => query.OrderBy(c => c.FechaRegistro),
+                ("FechaRegistro", "desc") => query.OrderByDescending(c => c.FechaRegistro),
                 _ => query.OrderBy(c => c.Nombre)
             };
 
@@ -70,25 +76,28 @@ namespace Backend.Controllers
             });
         }
 
-
         // GET: api/Clientes/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<ClienteDto>> GetCliente(int id)
+        public async Task<ActionResult<ApiResponse<ClienteDto>>> GetCliente(int id)
         {
             var cliente = await _context.Clientes.FindAsync(id);
-            if (cliente == null) return NotFound();
+            if (cliente == null)
+                return NotFound(new ApiResponse<ClienteDto> { Success = false, Message = "Cliente no encontrado" });
 
-            return new ClienteDto(cliente);
+            return Ok(new ApiResponse<ClienteDto>
+            {
+                Success = true,
+                Message = "Cliente obtenido correctamente",
+                Data = new ClienteDto(cliente)
+            });
         }
 
         // POST: api/Clientes
         [HttpPost]
-        public async Task<ActionResult<ClienteDto>> CreateCliente(ClienteCreateDto dto)
+        public async Task<ActionResult<ApiResponse<ClienteDto>>> CreateCliente(ClienteCreateDto dto)
         {
             if (await _context.Clientes.AnyAsync(c => c.Identificacion == dto.Identificacion))
-            {
-                return BadRequest("Ya existe un cliente con esa identificación.");
-            }
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "Ya existe un cliente con esa identificación" });
 
             var cliente = new Cliente
             {
@@ -101,23 +110,28 @@ namespace Backend.Controllers
             _context.Clientes.Add(cliente);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetCliente), new { id = cliente.Id }, new ClienteDto(cliente));
+            return Ok(new ApiResponse<ClienteDto>
+            {
+                Success = true,
+                Message = "Cliente creado correctamente",
+                Data = new ClienteDto(cliente)
+            });
         }
 
         // PUT: api/Clientes/5
         [HttpPut("{id}")]
-        public async Task<IActionResult> UpdateCliente(int id, ClienteUpdateDto dto)
+        public async Task<ActionResult<ApiResponse<string>>> UpdateCliente(int id, ClienteUpdateDto dto)
         {
-            if (id != dto.Id) return BadRequest();
+            if (id != dto.Id)
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "ID no coincide con el cliente" });
 
             var cliente = await _context.Clientes.FindAsync(id);
-            if (cliente == null) return NotFound();
+            if (cliente == null)
+                return NotFound(new ApiResponse<string> { Success = false, Message = "Cliente no encontrado" });
 
             // Verificar duplicado en otro registro
             if (await _context.Clientes.AnyAsync(c => c.Identificacion == dto.Identificacion && c.Id != id))
-            {
-                return BadRequest("Otro cliente ya tiene esa identificación.");
-            }
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "Otro cliente ya tiene esa identificación" });
 
             cliente.Nombre = dto.Nombre;
             cliente.Identificacion = dto.Identificacion;
@@ -125,20 +139,8 @@ namespace Backend.Controllers
             cliente.Telefono = dto.Telefono;
 
             await _context.SaveChangesAsync();
-            return NoContent();
-        }
 
-        // DELETE: api/Clientes/5
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteCliente(int id)
-        {
-            var cliente = await _context.Clientes.FindAsync(id);
-            if (cliente == null) return NotFound();
-
-            _context.Clientes.Remove(cliente);
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            return Ok(new ApiResponse<string> { Success = true, Message = "Cliente actualizado correctamente" });
         }
     }
 }
