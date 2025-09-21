@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import DataTable from "react-data-table-component";
-import { getOperations } from "../services/api";
+import { getOperations } from "../api/operations";
 
 export default function OperationsTable({ token }) {
   const [operations, setOperations] = useState([]);
