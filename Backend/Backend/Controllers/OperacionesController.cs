@@ -21,12 +21,46 @@ namespace Backend.Controllers
 
         // GET: api/Operaciones?pageNumber=1&pageSize=10
         [HttpGet]
-        public async Task<ActionResult<PagedResponse<OperacionDto>>> GetOperaciones(int pageNumber = 1, int pageSize = 10)
+        public async Task<ActionResult<PagedResponse<OperacionDto>>> GetOperaciones(
+            int pageNumber = 1,
+            int pageSize = 10,
+            string? search = null,         // filtro opcional
+            string? sortField = "FechaRegistro", // campo de ordenamiento
+            string? sortDirection = "desc"       // "asc" o "desc"
+        )
         {
-            var totalRecords = await _context.Operaciones.CountAsync();
+            if (pageSize > 100) pageSize = 100; // límite máximo de 100 registros
 
-            var operaciones = await _context.Operaciones
-                .OrderByDescending(o => o.FechaRegistro)
+            // Consulta base
+            var query = _context.Operaciones.AsQueryable();
+
+            // Filtro de búsqueda
+            if (!string.IsNullOrEmpty(search))
+            {
+                search = search.ToLower();
+                query = query.Where(o =>
+                    o.Identificacion.ToLower().Contains(search) ||
+                    o.Nombre.ToLower().Contains(search) ||
+                    o.TipoCredito.ToLower().Contains(search)
+                );
+            }
+
+            var totalRecords = await query.CountAsync();
+
+            // Ordenamiento dinámico
+            query = (sortField, sortDirection.ToLower()) switch
+            {
+                ("Nombre", "asc") => query.OrderBy(o => o.Nombre),
+                ("Nombre", "desc") => query.OrderByDescending(o => o.Nombre),
+                ("Monto", "asc") => query.OrderBy(o => o.Monto),
+                ("Monto", "desc") => query.OrderByDescending(o => o.Monto),
+                ("FechaInicio", "asc") => query.OrderBy(o => o.FechaInicio),
+                ("FechaInicio", "desc") => query.OrderByDescending(o => o.FechaInicio),
+                _ => query.OrderByDescending(o => o.FechaRegistro) // default
+            };
+
+            // Paginación
+            var operaciones = await query
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
@@ -43,7 +77,6 @@ namespace Backend.Controllers
                 TotalRecords = totalRecords
             });
         }
-
 
         // GET: api/Operaciones/5
         [HttpGet("{id}")]

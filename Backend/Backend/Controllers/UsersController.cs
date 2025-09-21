@@ -21,16 +21,58 @@ namespace Backend.Controllers
         }
 
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<UserDto>>> GetUsers()
+        public async Task<ActionResult<PagedResponse<UserDto>>> GetUsers(
+            int pageNumber = 1,
+            int pageSize = 10,
+            string? search = null,
+            string? sortField = "Username",
+            string? sortDirection = "asc"
+        )
         {
-            var users = await _context.Users.ToListAsync();
-            return users.Select(u => new UserDto
+            if (pageSize > 100) pageSize = 100;
+
+            var query = _context.Users.AsQueryable();
+
+            if (!string.IsNullOrEmpty(search))
+            {
+                search = search.ToLower();
+                query = query.Where(u => u.Username.ToLower().Contains(search));
+            }
+
+            var totalRecords = await query.CountAsync();
+
+            query = (sortField, sortDirection.ToLower()) switch
+            {
+                ("Username", "asc") => query.OrderBy(u => u.Username),
+                ("Username", "desc") => query.OrderByDescending(u => u.Username),
+                ("FechaRegistro", "asc") => query.OrderBy(u => u.FechaRegistro),
+                ("FechaRegistro", "desc") => query.OrderByDescending(u => u.FechaRegistro),
+                _ => query.OrderBy(u => u.Username)
+            };
+
+            var users = await query
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            var usersDto = users.Select(u => new UserDto
             {
                 Id = u.Id,
                 Username = u.Username,
                 FechaRegistro = u.FechaRegistro
             }).ToList();
+
+            return Ok(new PagedResponse<UserDto>
+            {
+                Success = true,
+                Message = "Usuarios obtenidos correctamente",
+                Data = usersDto,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalRecords = totalRecords
+            });
         }
+
 
         [HttpGet("{id}")]
         public async Task<ActionResult<UserDto>> GetUser(int id)

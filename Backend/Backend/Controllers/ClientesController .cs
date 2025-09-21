@@ -20,12 +20,39 @@ namespace Backend.Controllers
 
         // GET: api/Clientes
         [HttpGet]
-        public async Task<ActionResult<PagedResponse<ClienteDto>>> GetClientes(int pageNumber = 1, int pageSize = 10)
+        public async Task<ActionResult<PagedResponse<ClienteDto>>> GetClientes(
+            int pageNumber = 1,
+            int pageSize = 10,
+            string? search = null,
+            string? sortField = "Nombre",
+            string? sortDirection = "asc"
+        )
         {
-            var totalRecords = await _context.Clientes.CountAsync();
+            if (pageSize > 100) pageSize = 100;
 
-            var clientes = await _context.Clientes
-                .OrderBy(c => c.Nombre) // necesario para Skip/Take seguro
+            var query = _context.Clientes.AsQueryable();
+
+            if (!string.IsNullOrEmpty(search))
+            {
+                search = search.ToLower();
+                query = query.Where(c =>
+                    c.Identificacion.ToLower().Contains(search) ||
+                    c.Nombre.ToLower().Contains(search)
+                );
+            }
+
+            var totalRecords = await query.CountAsync();
+
+            query = (sortField, sortDirection.ToLower()) switch
+            {
+                ("Identificacion", "asc") => query.OrderBy(c => c.Identificacion),
+                ("Identificacion", "desc") => query.OrderByDescending(c => c.Identificacion),
+                ("Nombre", "asc") => query.OrderBy(c => c.Nombre),
+                ("Nombre", "desc") => query.OrderByDescending(c => c.Nombre),
+                _ => query.OrderBy(c => c.Nombre)
+            };
+
+            var clientes = await query
                 .Skip((pageNumber - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
@@ -42,6 +69,7 @@ namespace Backend.Controllers
                 TotalRecords = totalRecords
             });
         }
+
 
         // GET: api/Clientes/5
         [HttpGet("{id}")]

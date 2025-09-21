@@ -25,9 +25,49 @@ namespace Backend.Controllers
 
         // GET: api/TiposCredito
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<TipoCredito>>> GetTiposCredito()
+        public async Task<ActionResult<PagedResponse<TipoCredito>>> GetTiposCredito(
+            int pageNumber = 1,
+            int pageSize = 10,
+            string? search = null,
+            string? sortField = "Codigo",
+            string? sortDirection = "asc"
+        )
         {
-            return await _context.TiposCredito.ToListAsync();
+            if (pageSize > 100) pageSize = 100;
+
+            var query = _context.TiposCredito.AsQueryable();
+
+            if (!string.IsNullOrEmpty(search))
+            {
+                search = search.ToLower();
+                query = query.Where(t => t.Codigo.ToLower().Contains(search) || t.Nombre.ToLower().Contains(search));
+            }
+
+            var totalRecords = await query.CountAsync();
+
+            query = (sortField, sortDirection.ToLower()) switch
+            {
+                ("Codigo", "asc") => query.OrderBy(t => t.Codigo),
+                ("Codigo", "desc") => query.OrderByDescending(t => t.Codigo),
+                ("Nombre", "asc") => query.OrderBy(t => t.Nombre),
+                ("Nombre", "desc") => query.OrderByDescending(t => t.Nombre),
+                _ => query.OrderBy(t => t.Codigo)
+            };
+
+            var tipos = await query
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
+
+            return Ok(new PagedResponse<TipoCredito>
+            {
+                Success = true,
+                Message = "Tipos de crédito obtenidos correctamente",
+                Data = tipos,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalRecords = totalRecords
+            });
         }
 
         // GET: api/TiposCredito/5
