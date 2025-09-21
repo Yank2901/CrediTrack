@@ -29,10 +29,10 @@ namespace Backend.Controllers
         }
 
         // GET: api/TiposCredito/5
-        [HttpGet("{id}")]
-        public async Task<ActionResult<TipoCredito>> GetTipoCredito(string id)
+        [HttpGet("{codigo}")]
+        public async Task<ActionResult<TipoCredito>> GetTipoCredito(string codigo)
         {
-            var tipoCredito = await _context.TiposCredito.FindAsync(id);
+            var tipoCredito = await _context.TiposCredito.FindAsync(codigo);
 
             if (tipoCredito == null)
             {
@@ -40,11 +40,6 @@ namespace Backend.Controllers
             }
 
             return tipoCredito;
-        }
-
-        private bool TipoCreditoExists(string id)
-        {
-            return _context.TiposCredito.Any(e => e.Codigo == id);
         }
     }
 }

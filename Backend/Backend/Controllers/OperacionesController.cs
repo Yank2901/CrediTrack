@@ -1,12 +1,7 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Threading.Tasks;
-using Microsoft.AspNetCore.Http;
+﻿using Backend.Data;
+using Backend.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Backend.Data;
-using Backend.Models;
 
 namespace Backend.Controllers
 {
@@ -21,113 +16,164 @@ namespace Backend.Controllers
             _context = context;
         }
 
-        // GET: api/Operaciones
+        // GET: api/Operaciones?pageNumber=1&pageSize=10
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<OperacionDto>>> GetOperaciones()
+        public async Task<ActionResult<PagedResponse<OperacionDto>>> GetOperaciones(int pageNumber = 1, int pageSize = 10)
         {
-            var operaciones = await _context.Operaciones.ToListAsync();
+            var totalRecords = await _context.Operaciones.CountAsync();
+
+            var operaciones = await _context.Operaciones
+                .OrderByDescending(o => o.FechaRegistro)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .ToListAsync();
 
             var operacionesDto = operaciones.Select(o => new OperacionDto(o)).ToList();
 
-            return operacionesDto;
+            return Ok(new PagedResponse<OperacionDto>
+            {
+                Success = true,
+                Message = "Operaciones obtenidas correctamente",
+                Data = operacionesDto,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalRecords = totalRecords
+            });
         }
+
 
         // GET: api/Operaciones/5
         [HttpGet("{id}")]
-        public async Task<ActionResult<OperacionDto>> GetOperacion(int id)
+        public async Task<ActionResult<ApiResponse<OperacionDto>>> GetOperacion(int id)
         {
             var operacion = await _context.Operaciones.FindAsync(id);
 
             if (operacion == null)
-            {
-                return NotFound();
-            }
-
-            return Ok(new OperacionDto(operacion)); ;
-        }
-
-        // PUT: api/Operaciones/5
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
-        [HttpPut("{id}")]
-        public async Task<IActionResult> PutOperacion(int id, Operacion operacion)
-        {
-            if (id != operacion.OperacionId)
-            {
-                return BadRequest();
-            }
-
-            if (operacion.Monto <= 0)
-            {
-                return BadRequest("El monto debe ser un valor positivo.");
-            }
-            
-            _context.Entry(operacion).State = EntityState.Modified;
-
-            try
-            {
-                await _context.SaveChangesAsync();
-            }
-            catch (DbUpdateConcurrencyException)
-            {
-                if (!OperacionExists(id))
+                return NotFound(new ApiResponse<OperacionDto>
                 {
-                    return NotFound();
-                }
-                else
-                {
-                    throw;
-                }
-            }
+                    Success = false,
+                    Message = "Operación no encontrada"
+                });
 
-            return NoContent();
+            return Ok(new ApiResponse<OperacionDto>
+            {
+                Success = true,
+                Message = "Operación obtenida correctamente",
+                Data = new OperacionDto(operacion)
+            });
         }
 
         // POST: api/Operaciones
-        // To protect from overposting attacks, see https://go.microsoft.com/fwlink/?linkid=2123754
         [HttpPost]
-        public async Task<ActionResult<Operacion>> PostOperacion(OperacionCreateDto operacionDto)
+        public async Task<ActionResult<ApiResponse<OperacionDto>>> PostOperacion(OperacionCreateDto dto)
         {
-            if (operacionDto.Monto <= 0)
-            {
-                return BadRequest("El monto debe ser un valor positivo");
-            }
+            if (dto.Monto <= 0)
+                return BadRequest(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "El monto debe ser mayor a 0"
+                });
+
+            if (dto.PlazoMeses <= 0)
+                return BadRequest(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "El plazo debe ser mayor a 0"
+                });
 
             var operacion = new Operacion
             {
-                Identificacion = operacionDto.Identificacion,
-                Nombre = operacionDto.Nombre,
-                TipoCredito = operacionDto.TipoCredito,
-                Monto = operacionDto.Monto,
-                FechaInicio = operacionDto.FechaInicio,
-                PlazoMeses = operacionDto.PlazoMeses,
-                Aprobado = operacionDto.Aprobado,
+                Identificacion = dto.Identificacion,
+                Nombre = dto.Nombre,
+                TipoCredito = dto.TipoCredito,
+                Monto = dto.Monto,
+                FechaInicio = dto.FechaInicio,
+                PlazoMeses = dto.PlazoMeses,
+                Aprobado = dto.Aprobado,
+                FechaRegistro = DateTime.Now
             };
 
             _context.Operaciones.Add(operacion);
             await _context.SaveChangesAsync();
 
-            return CreatedAtAction(nameof(GetOperacion), new { id = operacion.OperacionId }, operacion);
+            return Ok(new ApiResponse<OperacionDto>
+            {
+                Success = true,
+                Message = "Operación creada exitosamente",
+                Data = new OperacionDto(operacion)
+            });
+        }
+
+        // PUT: api/Operaciones/5
+        [HttpPut("{id}")]
+        public async Task<ActionResult<ApiResponse<string>>> PutOperacion(int id, Operacion operacion)
+        {
+            if (id != operacion.OperacionId)
+                return BadRequest(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "ID no coincide con la operación"
+                });
+
+            if (operacion.Monto <= 0)
+                return BadRequest(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "El monto debe ser mayor a 0"
+                });
+
+            if (operacion.PlazoMeses <= 0)
+                return BadRequest(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "El plazo debe ser mayor a 0"
+                });
+
+            _context.Entry(operacion).State = EntityState.Modified;
+
+            try
+            {
+                await _context.SaveChangesAsync();
+                return Ok(new ApiResponse<string>
+                {
+                    Success = true,
+                    Message = "Operación actualizada correctamente"
+                });
+            }
+            catch (DbUpdateConcurrencyException)
+            {
+                if (!_context.Operaciones.Any(e => e.OperacionId == id))
+                {
+                    return NotFound(new ApiResponse<string>
+                    {
+                        Success = false,
+                        Message = "Operación no encontrada"
+                    });
+                }
+                throw;
+            }
         }
 
         // DELETE: api/Operaciones/5
         [HttpDelete("{id}")]
-        public async Task<IActionResult> DeleteOperacion(int id)
+        public async Task<ActionResult<ApiResponse<string>>> DeleteOperacion(int id)
         {
             var operacion = await _context.Operaciones.FindAsync(id);
             if (operacion == null)
-            {
-                return NotFound();
-            }
+                return NotFound(new ApiResponse<string>
+                {
+                    Success = false,
+                    Message = "Operación no encontrada"
+                });
 
             _context.Operaciones.Remove(operacion);
             await _context.SaveChangesAsync();
 
-            return NoContent();
-        }
-
-        private bool OperacionExists(int id)
-        {
-            return _context.Operaciones.Any(e => e.OperacionId == id);
+            return Ok(new ApiResponse<string>
+            {
+                Success = true,
+                Message = "Operación eliminada correctamente"
+            });
         }
     }
 }

@@ -24,7 +24,7 @@
             PlazoMeses = operacion.PlazoMeses;
             Aprobado = operacion.Aprobado;
             FechaRegistro = operacion.FechaRegistro;
-            FechaFin = operacion.FechaInicio.AddMonths(operacion.PlazoMeses);
+            FechaFin = operacion.FechaFin;
         }
     }
 }
