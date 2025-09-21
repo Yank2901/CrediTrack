@@ -2,11 +2,11 @@ import Sidebar from "./Sidebar";
 
 export default function MainLayout({ children, onLogout }) {
   return (
-    <div style={{ display: "flex" }}>
+    <>
       <Sidebar onLogout={onLogout} />
-      <div style={{ flex: 1, padding: 20 }}>
+      <div className="main-content" style={{ background: "#f4f6fa" }}>
         {children}
       </div>
-    </div>
+    </>
   );
 }

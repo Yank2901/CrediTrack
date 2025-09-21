@@ -34,7 +34,6 @@ export default function OperationsTable({ token }) {
   const handleSort = (column, sortDir) => { setSortField(column.selectorKey || column.name); setSortDirection(sortDir); };
 
   const columns = [
-    { name: "ID", selector: row => row.id, sortable: true, selectorKey: "Id" },
     { name: "Nombre", selector: row => row.nombre, sortable: true, selectorKey: "Nombre" },
     { name: "Tipo Crédito", selector: row => row.tipoCredito, sortable: true, selectorKey: "TipoCredito" },
     { name: "Monto", selector: row => row.monto, sortable: true, selectorKey: "Monto" },
@@ -62,20 +61,22 @@ export default function OperationsTable({ token }) {
         onChange={e => { setFilterText(e.target.value); setPage(1); }}
         style={{ marginBottom: "10px" }}
       />
-      <DataTable
-        columns={columns}
-        data={operations}
-        progressPending={loading}
-        pagination
-        paginationServer
-        paginationTotalRows={totalRows}
-        onChangePage={handlePageChange}
-        onChangeRowsPerPage={handlePerRowsChange}
-        onSort={handleSort}
-        sortServer
-        highlightOnHover
-        responsive
-      />
+      <div className="data-table-wrapper">
+        <DataTable
+          columns={columns}
+          data={operations}
+          progressPending={loading}
+          pagination
+          paginationServer
+          paginationTotalRows={totalRows}
+          onChangePage={handlePageChange}
+          onChangeRowsPerPage={handlePerRowsChange}
+          onSort={handleSort}
+          sortServer
+          highlightOnHover
+          responsive
+        />
+      </div>
     </div>
   );
 }

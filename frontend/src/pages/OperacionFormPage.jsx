@@ -91,6 +91,7 @@ export default function OperacionFormPage({ token, onLogout }) {
         <p>Cargando...</p>
       ) : (
         <form
+          className="form-wrapper"
           onSubmit={handleSubmit}
           style={{
             display: "flex",
@@ -149,15 +150,20 @@ export default function OperacionFormPage({ token, onLogout }) {
             onChange={handleChange}
             required
           />
-          <label>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
             <input
+              id="aprobado"
               name="aprobado"
               type="checkbox"
               checked={operation.aprobado}
               onChange={handleChange}
+              //quiero que el margen derecho sea 8 para que este al lado el label quiero que sea obligatorio
+                style={{ width: 18, height: 18, margin: 0 }}
             />
-            Aprobado
-          </label>
+            <label htmlFor="aprobado" style={{ margin: 0, fontWeight: 500, color: '#225a8c', fontSize: '1.08rem' }}>
+              Aprobado
+            </label>
+          </div>
           <button type="submit">{id ? "Actualizar" : "Crear"}</button>
         </form>
       )}

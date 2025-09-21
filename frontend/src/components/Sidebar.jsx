@@ -9,20 +9,17 @@ export default function Sidebar({ onLogout }) {
   };
 
   return (
-    <div style={{
-      width: 200,
-      minHeight: "100vh",
-      backgroundColor: "#f4f4f4",
-      padding: 20,
-      boxSizing: "border-box"
-    }}>
-      <h3>Menu</h3>
-      <nav style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+    <div className="sidebar">
+      <h2 className="menu-title">Menú</h2>
+      <nav style={{ display: "flex", flexDirection: "column", gap: 10, width: "100%", alignItems: "center" }}>
         <Link to="/operaciones">Operaciones</Link>
         <Link to="/operaciones/new">Nueva Operación</Link>
         <Link to="/tipos-credito">Tipos de Crédito</Link>
         <Link to="/tipos-credito/new">Crear Tipo Crédito</Link>
-        <button onClick={handleLogout} style={{ marginTop: 20 }}>Logout</button>
+        <Link to="/clientes">Clientes</Link>
+        <Link to="/clientes/new">Crear Cliente</Link>
+        <Link to="/reportes">Reportes</Link>
+        <button onClick={handleLogout}>Logout</button>
       </nav>
     </div>
   );
