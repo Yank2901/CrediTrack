@@ -50,12 +50,22 @@ namespace Backend.Controllers
             // Ordenamiento dinámico
             query = (sortField, sortDirection.ToLower()) switch
             {
+                ("Id", "asc") => query.OrderBy(o => o.OperacionId),
+                ("Id", "desc") => query.OrderByDescending(o => o.OperacionId),
                 ("Nombre", "asc") => query.OrderBy(o => o.Nombre),
                 ("Nombre", "desc") => query.OrderByDescending(o => o.Nombre),
+                ("TipoCredito", "asc") => query.OrderBy(o => o.TipoCredito),
+                ("TipoCredito", "desc") => query.OrderByDescending(o => o.TipoCredito),
                 ("Monto", "asc") => query.OrderBy(o => o.Monto),
                 ("Monto", "desc") => query.OrderByDescending(o => o.Monto),
                 ("FechaInicio", "asc") => query.OrderBy(o => o.FechaInicio),
                 ("FechaInicio", "desc") => query.OrderByDescending(o => o.FechaInicio),
+                ("PlazoMeses", "asc") => query.OrderBy(o => o.PlazoMeses),
+                ("PlazoMeses", "desc") => query.OrderByDescending(o => o.PlazoMeses),
+                ("Aprobado", "asc") => query.OrderBy(o => o.Aprobado),
+                ("Aprobado", "desc") => query.OrderByDescending(o => o.Aprobado),
+                ("FechaRegistro", "asc") => query.OrderBy(o => o.FechaRegistro),
+                ("FechaRegistro", "desc") => query.OrderByDescending(o => o.FechaRegistro),
                 _ => query.OrderByDescending(o => o.FechaRegistro) // default
             };
 
@@ -116,9 +126,9 @@ namespace Backend.Controllers
             if (cliente == null)
                 return BadRequest(new ApiResponse<string> { Success = false, Message = "Cliente no encontrado" });
 
-            // Validar que el tipo de crédito exista
+            // Validar que el tipo de crédito exista por código
             var tipoCredito = await _context.TiposCredito
-                .FirstOrDefaultAsync(t => t.Nombre == dto.TipoCredito);
+                .FirstOrDefaultAsync(t => t.Codigo == dto.TipoCredito);
             if (tipoCredito == null)
                 return BadRequest(new ApiResponse<string> { Success = false, Message = "Tipo de crédito no válido" });
 
@@ -126,7 +136,7 @@ namespace Backend.Controllers
             {
                 Identificacion = dto.Identificacion,
                 Nombre = dto.Nombre,
-                TipoCredito = dto.TipoCredito,
+                TipoCredito = dto.TipoCredito, // ahora guarda el código
                 Monto = dto.Monto,
                 FechaInicio = dto.FechaInicio,
                 PlazoMeses = dto.PlazoMeses,
@@ -164,9 +174,9 @@ namespace Backend.Controllers
             if (cliente == null)
                 return BadRequest(new ApiResponse<string> { Success = false, Message = "Cliente no encontrado" });
 
-            // Validar tipo de crédito
+            // Validar tipo de crédito por código
             var tipoCredito = await _context.TiposCredito
-                .FirstOrDefaultAsync(t => t.Nombre == operacion.TipoCredito);
+                .FirstOrDefaultAsync(t => t.Codigo == operacion.TipoCredito);
             if (tipoCredito == null)
                 return BadRequest(new ApiResponse<string> { Success = false, Message = "Tipo de crédito no válido" });
 
