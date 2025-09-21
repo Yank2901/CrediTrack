@@ -41,6 +41,16 @@ export default function OperationsTable({ token }) {
     { name: "Fecha Inicio", selector: row => new Date(row.fechaInicio).toLocaleDateString(), sortable: true, selectorKey: "FechaInicio" },
     { name: "Plazo (meses)", selector: row => row.plazoMeses, sortable: true, selectorKey: "PlazoMeses" },
     { name: "Aprobado", selector: row => row.aprobado ? "Sí" : "No", sortable: true, selectorKey: "Aprobado" },
+    { name: "Fecha Fin", selector: row => row.fechaFin ? new Date(row.fechaFin).toLocaleDateString() : "", sortable: true, selectorKey: "FechaFin" },
+    { name: "Fecha Registro", selector: row => new Date(row.fechaRegistro).toLocaleDateString(), sortable: true, selectorKey: "FechaRegistro" },
+    {
+      name: "Acciones",
+      cell: row => (
+        <a href={`/operaciones/edit/${row.id}`} style={{ color: 'blue', textDecoration: 'underline' }}>
+          Editar
+        </a>
+      )
+    }
   ];
 
   return (

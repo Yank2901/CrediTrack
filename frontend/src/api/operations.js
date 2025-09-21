@@ -16,6 +16,15 @@ export const getOperations = async (
   return res.data;
 };
 
+export const getOperationById = async (token, id) => {
+  const res = await axios.get(`${baseURL}Operaciones/${id}`, {
+    headers: { Authorization: `Bearer ${token}` }
+  });
+
+  // La API devuelve un objeto ApiResponse, así que devolvemos res.data.Data
+  return res.data.data;
+};
+
 export const createOperation = async (token, data) => {
   const res = await axios.post(`${baseURL}Operaciones`, data, {
     headers: { Authorization: `Bearer ${token}` }
