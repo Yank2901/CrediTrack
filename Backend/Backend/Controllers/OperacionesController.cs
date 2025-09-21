@@ -70,19 +70,24 @@ namespace Backend.Controllers
         [HttpPost]
         public async Task<ActionResult<ApiResponse<OperacionDto>>> PostOperacion(OperacionCreateDto dto)
         {
+            // Validaciones básicas
             if (dto.Monto <= 0)
-                return BadRequest(new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = "El monto debe ser mayor a 0"
-                });
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "El monto debe ser mayor a 0" });
 
             if (dto.PlazoMeses <= 0)
-                return BadRequest(new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = "El plazo debe ser mayor a 0"
-                });
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "El plazo debe ser mayor a 0" });
+
+            // Validar que el cliente exista
+            var cliente = await _context.Clientes
+                .FirstOrDefaultAsync(c => c.Identificacion == dto.Identificacion);
+            if (cliente == null)
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "Cliente no encontrado" });
+
+            // Validar que el tipo de crédito exista
+            var tipoCredito = await _context.TiposCredito
+                .FirstOrDefaultAsync(t => t.Nombre == dto.TipoCredito);
+            if (tipoCredito == null)
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "Tipo de crédito no válido" });
 
             var operacion = new Operacion
             {
@@ -112,50 +117,42 @@ namespace Backend.Controllers
         public async Task<ActionResult<ApiResponse<string>>> PutOperacion(int id, Operacion operacion)
         {
             if (id != operacion.OperacionId)
-                return BadRequest(new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = "ID no coincide con la operación"
-                });
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "ID no coincide con la operación" });
 
             if (operacion.Monto <= 0)
-                return BadRequest(new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = "El monto debe ser mayor a 0"
-                });
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "El monto debe ser mayor a 0" });
 
             if (operacion.PlazoMeses <= 0)
-                return BadRequest(new ApiResponse<string>
-                {
-                    Success = false,
-                    Message = "El plazo debe ser mayor a 0"
-                });
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "El plazo debe ser mayor a 0" });
+
+            // Validar cliente
+            var cliente = await _context.Clientes
+                .FirstOrDefaultAsync(c => c.Identificacion == operacion.Identificacion);
+            if (cliente == null)
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "Cliente no encontrado" });
+
+            // Validar tipo de crédito
+            var tipoCredito = await _context.TiposCredito
+                .FirstOrDefaultAsync(t => t.Nombre == operacion.TipoCredito);
+            if (tipoCredito == null)
+                return BadRequest(new ApiResponse<string> { Success = false, Message = "Tipo de crédito no válido" });
 
             _context.Entry(operacion).State = EntityState.Modified;
 
             try
             {
                 await _context.SaveChangesAsync();
-                return Ok(new ApiResponse<string>
-                {
-                    Success = true,
-                    Message = "Operación actualizada correctamente"
-                });
+                return Ok(new ApiResponse<string> { Success = true, Message = "Operación actualizada correctamente" });
             }
             catch (DbUpdateConcurrencyException)
             {
                 if (!_context.Operaciones.Any(e => e.OperacionId == id))
-                {
-                    return NotFound(new ApiResponse<string>
-                    {
-                        Success = false,
-                        Message = "Operación no encontrada"
-                    });
-                }
+                    return NotFound(new ApiResponse<string> { Success = false, Message = "Operación no encontrada" });
+
                 throw;
             }
         }
+
 
         // DELETE: api/Operaciones/5
         [HttpDelete("{id}")]
